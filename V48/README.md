@@ -25,7 +25,8 @@ Här går jag igenom vad jag har gjort steg för steg och visar resultatet med s
 7. [SNS och larm i CloudWatch](#7-sns-och-larm-i-cloudwatch)
 8. [Test av larmkedjan](#8-test-av-larmkedjan)
 9. [Dashboard i CloudWatch – novatrix-drift](#9-dashboard-i-cloudwatch--novatrix-drift)
-
+10. [Cloud native – strategi för Novatrix](#10-cloud-native--strategi-för-novatrix)
+11. [Varför monitorering är viktigt](#11-varför-monitorering-är-viktigt)
 ---
 
 ## 1. IAM-behörigheter
@@ -153,3 +154,35 @@ Dashboarden samlar larmen och mätvärdena på ett ställe, vilket gör det enkl
 
 
 ---
+
+## 10. Cloud native – strategi för Novatrix
+
+I min lösning använder jag EC2-servrar i en Auto Scaling-grupp. Databasen ligger i RDS, filer sparas i EFS och trafiken går via en Application Load Balancer (ALB).
+
+Jag ser några möjligheter för hur Novatrix skulle kunna utveckla lösningen vidare mot cloud native.
+
+### Steg 1 – AWS Lambda
+
+Ett första steg skulle kunna vara att skapa en Lambda-funktion som kontrollerar att webbplatsen fungerar. Den kan till exempel köras var femte minut och kontrollera att webbplatsen svarar. Resultatet kan skickas till CloudWatch, där jag även kan sätta upp ett larm om webbplatsen slutar fungera.
+
+### Steg 2 – Containers med ECS och Fargate
+
+Ett nästa steg skulle kunna vara att flytta WordPress från EC2 till containers med ECS och Fargate. Containeravbilden sparas i ECR. EFS kan fortfarande användas för uppladdade bilder och andra filer, och databasen kan ligga kvar i RDS. ALB kan fortsätta hantera trafiken till webbplatsen.
+
+### Steg 3 – Fler automatiska uppgifter
+
+På sikt skulle Novatrix även kunna använda Lambda för fler uppgifter. Ett exempel är att automatiskt behandla bilder när en besökare laddar upp en ny bild.
+
+Jag tycker att det är bäst att ta detta steg för steg och behålla de delar av lösningen som redan fungerar. På så sätt kan Novatrix bli mer flexibel och minska arbetet med att sköta servrar. CloudWatch kan fortsätta användas för att hålla koll på att allt fungerar.
+
+---
+
+## 11. Varför monitorering är viktigt
+
+I min lösning använder jag CloudWatch för att hålla koll på mina EC2-servrar. Jag övervakar CPU, minne och disk för att upptäcka om något börjar bli överbelastat. Om till exempel CPU eller minne blir för högt kan webbplatsen bli långsam eller sluta fungera.
+
+Jag samlar också in webbserverns loggar i CloudWatch. De hjälper mig att se vad som händer på webbplatsen och upptäcka fel. Genom att söka i loggarna kan jag lättare förstå vad som har hänt.
+
+Eftersom Auto Scaling kan lägga till eller ta bort servrar är det viktigt att kunna övervaka allt på ett ställe. Annars skulle jag behöva kontrollera varje server separat. Med CloudWatch får jag en samlad bild av miljön och kan snabbare upptäcka problem.
+
+Jag har skapat larm för hög CPU-, minnes- och diskanvändning samt för servrar som inte fungerar. Larmen skickas till min mejl via SNS. Dashboarden `novatrix-drift` ger mig en snabb överblick över hur miljön mår. Det hjälper mig att upptäcka problem innan de påverkar webbplatsens besökare.
