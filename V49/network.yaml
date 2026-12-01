@@ -1,15 +1,15 @@
-
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Nordvik network infrastructure
 
 Parameters:
+  # Use your public IP while building the environment.
+  # Replace it with Nordvik's real office public CIDR for production.
   AdminCidr:
     Type: String
-    Description: Your public IP during development, e.g. x.x.x.x/32. Change to office network CIDR for deployment.
+    Description: Administrator public IP/CIDR allowed for SSH, e.g. x.x.x.x/32
 
 Resources:
-
-  # VPC for Nordvik
+  # VPC for Nordvik's tenant portal.
   NordvikVPC:
     Type: AWS::EC2::VPC
     Properties:
@@ -20,8 +20,8 @@ Resources:
         - Key: Name
           Value: nordvik-vpc
 
-  # Public subnet A
-  PublicSubnet:
+  # Public subnet A. The Application Load Balancer can use this subnet.
+  PublicSubnetA:
     Type: AWS::EC2::Subnet
     Properties:
       VpcId: !Ref NordvikVPC
@@ -32,7 +32,8 @@ Resources:
         - Key: Name
           Value: nordvik-public-a
 
-  # Public subnet B
+  # Public subnet B in a second Availability Zone.
+  # The ALB needs public subnets in at least two Availability Zones.
   PublicSubnetB:
     Type: AWS::EC2::Subnet
     Properties:
@@ -44,7 +45,7 @@ Resources:
         - Key: Name
           Value: nordvik-public-b
 
-  # Private subnet A
+  # Private subnet A for application and database resources.
   PrivateSubnetA:
     Type: AWS::EC2::Subnet
     Properties:
@@ -56,7 +57,7 @@ Resources:
         - Key: Name
           Value: nordvik-private-a
 
-  # Private subnet B
+  # Private subnet B in a second Availability Zone.
   PrivateSubnetB:
     Type: AWS::EC2::Subnet
     Properties:
@@ -68,7 +69,7 @@ Resources:
         - Key: Name
           Value: nordvik-private-b
 
-  # Internet Gateway
+  # Internet Gateway provides internet access to public subnets.
   InternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
@@ -82,7 +83,7 @@ Resources:
       VpcId: !Ref NordvikVPC
       InternetGatewayId: !Ref InternetGateway
 
-  # Public route table
+  # Public route table.
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
@@ -91,6 +92,7 @@ Resources:
         - Key: Name
           Value: nordvik-public-rt
 
+  # Route public subnet traffic to the Internet Gateway.
   PublicRoute:
     Type: AWS::EC2::Route
     DependsOn: AttachGateway
@@ -99,10 +101,11 @@ Resources:
       DestinationCidrBlock: 0.0.0.0/0
       GatewayId: !Ref InternetGateway
 
-  PublicSubnetRouteTableAssociation:
+  # Associate both public subnets with the public route table.
+  PublicSubnetARouteTableAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
-      SubnetId: !Ref PublicSubnet
+      SubnetId: !Ref PublicSubnetA
       RouteTableId: !Ref PublicRouteTable
 
   PublicSubnetBRouteTableAssociation:
@@ -111,7 +114,7 @@ Resources:
       SubnetId: !Ref PublicSubnetB
       RouteTableId: !Ref PublicRouteTable
 
-  # Private route table
+  # Private route table. It has no default route to the internet.
   PrivateRouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
@@ -120,6 +123,7 @@ Resources:
         - Key: Name
           Value: nordvik-private-rt
 
+  # Associate both private subnets with the private route table.
   PrivateSubnetARouteTableAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
@@ -132,11 +136,12 @@ Resources:
       SubnetId: !Ref PrivateSubnetB
       RouteTableId: !Ref PrivateRouteTable
 
-  # ALB security group
+  # Security group for the public Application Load Balancer.
+  # Internet users can reach the ALB on HTTP and HTTPS.
   AlbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Security group for Nordvik ALB
+      GroupDescription: Security group for Nordvik Application Load Balancer
       GroupName: nordvik-alb-sg
       VpcId: !Ref NordvikVPC
       SecurityGroupIngress:
@@ -152,7 +157,8 @@ Resources:
         - Key: Name
           Value: nordvik-alb-sg
 
-  # Web server security group
+  # Security group for the WordPress web server(s).
+  # HTTP is accepted only from the ALB security group.
   WebSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -163,7 +169,6 @@ Resources:
         - Key: Name
           Value: nordvik-web-sg
 
-  # Web servers accept HTTP only from ALB
   WebInboundHTTP:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
@@ -173,8 +178,8 @@ Resources:
       ToPort: 80
       SourceSecurityGroupId: !Ref AlbSecurityGroup
 
-  # SSH restricted to administrator IP
-  # Only useful when a network path to the server exists
+  # SSH is restricted to the administrator's current public IP/CIDR.
+  # Direct SSH from the internet requires a reachable public instance.
   WebInboundSSH:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
@@ -184,7 +189,7 @@ Resources:
       ToPort: 22
       CidrIp: !Ref AdminCidr
 
-  # Public Network ACL
+  # Extra stateless filtering for the public subnets.
   PublicNetworkAcl:
     Type: AWS::EC2::NetworkAcl
     Properties:
@@ -193,12 +198,12 @@ Resources:
         - Key: Name
           Value: nordvik-public-nacl
 
-  # Associate NACL with both public subnets
-  PublicNetworkAclAssociation:
+  # Associate NACL with both public subnets.
+  PublicSubnetANaclAssociation:
     Type: AWS::EC2::SubnetNetworkAclAssociation
     Properties:
       NetworkAclId: !Ref PublicNetworkAcl
-      SubnetId: !Ref PublicSubnet
+      SubnetId: !Ref PublicSubnetA
 
   PublicSubnetBNaclAssociation:
     Type: AWS::EC2::SubnetNetworkAclAssociation
@@ -206,8 +211,7 @@ Resources:
       NetworkAclId: !Ref PublicNetworkAcl
       SubnetId: !Ref PublicSubnetB
 
-  # Inbound NACL rules
-
+  # Inbound NACL rules. Ephemeral ports are needed for return traffic.
   PublicInboundHTTP:
     Type: AWS::EC2::NetworkAclEntry
     Properties:
@@ -260,8 +264,7 @@ Resources:
         From: 1024
         To: 65535
 
-  # Outbound NACL rules
-
+  # Outbound NACL rules.
   PublicOutboundHTTP:
     Type: AWS::EC2::NetworkAclEntry
     Properties:
@@ -301,7 +304,8 @@ Resources:
         From: 1024
         To: 65535
 
-  # Private connection to Amazon S3
+  # S3 Gateway Endpoint lets private subnet resources reach S3 without NAT.
+  # Access to individual buckets is controlled by IAM policies.
   S3GatewayEndpoint:
     Type: AWS::EC2::VPCEndpoint
     Properties:
@@ -311,7 +315,6 @@ Resources:
       RouteTableIds:
         - !Ref PrivateRouteTable
 
-# Outputs shared with other CloudFormation stacks
 Outputs:
 
   VPCId:
@@ -320,17 +323,17 @@ Outputs:
     Export:
       Name: nordvik-vpc-id
 
-  PublicSubnetId:
+  PublicSubnetAId:
     Description: ID of public subnet A
-    Value: !Ref PublicSubnet
+    Value: !Ref PublicSubnetA
     Export:
-      Name: nordvik-public-subnet-id
+      Name: nordvik-public-subnet-a-id
 
   PublicSubnetBId:
     Description: ID of public subnet B
     Value: !Ref PublicSubnetB
     Export:
-      Name: nordvik-public-b-subnet-id
+      Name: nordvik-public-subnet-b-id
 
   PrivateSubnetAId:
     Description: ID of private subnet A
@@ -345,17 +348,17 @@ Outputs:
       Name: nordvik-private-subnet-b-id
 
   WebSecurityGroupId:
-    Description: ID of the web server security group
+    Description: ID of the Nordvik web security group
     Value: !Ref WebSecurityGroup
     Export:
       Name: nordvik-web-sg-id
 
   AlbSecurityGroupId:
-    Description: ID of the ALB security group
+    Description: ID of the Nordvik ALB security group
     Value: !Ref AlbSecurityGroup
     Export:
       Name: nordvik-alb-sg-id
 
   S3GatewayEndpointId:
-    Description: ID of the S3 Gateway Endpoint
+    Description: ID of the Nordvik S3 Gateway Endpoint
     Value: !Ref S3GatewayEndpoint
