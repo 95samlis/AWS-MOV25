@@ -1,0 +1,203 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Nordvik database and storage infrastructure
+
+Parameters:
+  DBMasterUsername:
+    Type: String
+    Default: nordvikadmin
+    Description: MariaDB administrator username
+
+  DBMasterPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    MaxLength: 41
+    Description: MariaDB administrator password
+
+  BackupBucketName:
+    Type: String
+    Description: Globally unique S3 bucket name, e.g. nordvik-backup-username-01
+
+Resources:
+
+  # Tells RDS which private subnets the database can use.
+  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private subnets for Nordvik database
+      DBSubnetGroupName: nordvik-db-subnets
+      SubnetIds:
+        - !ImportValue nordvik-private-subnet-a-id
+        - !ImportValue nordvik-private-subnet-b-id
+      Tags:
+        - Key: Name
+          Value: nordvik-db-subnets
+
+  # Firewall for the database.
+  # Only the web servers can connect on MySQL port 3306.
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for Nordvik database
+      GroupName: nordvik-db-sg
+      VpcId: !ImportValue nordvik-vpc-id
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          SourceSecurityGroupId: !ImportValue nordvik-web-sg-id
+      Tags:
+        - Key: Name
+          Value: nordvik-db-sg
+
+  # Firewall for EFS.
+  # Only the web servers can connect on NFS port 2049.
+  EFSSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for Nordvik EFS
+      GroupName: nordvik-efs-sg
+      VpcId: !ImportValue nordvik-vpc-id
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 2049
+          ToPort: 2049
+          SourceSecurityGroupId: !ImportValue nordvik-web-sg-id
+      Tags:
+        - Key: Name
+          Value: nordvik-efs-sg
+
+  # Shared file system for WordPress uploads.
+  NordvikEFS:
+    Type: AWS::EFS::FileSystem
+    Properties:
+      Encrypted: true
+      PerformanceMode: generalPurpose
+      ThroughputMode: bursting
+      FileSystemTags:
+        - Key: Name
+          Value: nordvik-efs
+
+  # EFS mount target in Availability Zone A.
+  EFSMountTargetA:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref NordvikEFS
+      SubnetId: !ImportValue nordvik-private-subnet-a-id
+      SecurityGroups:
+        - !Ref EFSSecurityGroup
+
+  # EFS mount target in Availability Zone B.
+  EFSMountTargetB:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref NordvikEFS
+      SubnetId: !ImportValue nordvik-private-subnet-b-id
+      SecurityGroups:
+        - !Ref EFSSecurityGroup
+
+  # S3 bucket for database and file backups.
+  BackupBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BackupBucketName
+
+      # Encrypt stored backup files.
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+      # Block public access.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+      # Remove backup objects after 30 days.
+      LifecycleConfiguration:
+        Rules:
+          - Id: nordvik-backup-retention-30-days
+            Status: Enabled
+            ExpirationInDays: 30
+
+  # New MariaDB database for Nordvik.
+  # No old Novatrix snapshot is restored.
+  NordvikDatabase:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: nordvik-db
+
+      Engine: mariadb
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+
+      DBName: wordpress
+      MasterUsername: !Ref DBMasterUsername
+      MasterUserPassword: !Ref DBMasterPassword
+
+      # Place database in private subnets.
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+
+      # Only web servers can connect.
+      VPCSecurityGroups:
+        - !Ref DatabaseSecurityGroup
+
+      # Database must never be accessible from the internet.
+      PubliclyAccessible: false
+
+      # Encrypt database storage.
+      StorageEncrypted: true
+
+      # Database availability across two Availability Zones.
+      MultiAZ: true
+
+      # Keep automatic database backups for 30 days.
+      BackupRetentionPeriod: 30
+
+      CopyTagsToSnapshot: true
+      AutoMinorVersionUpgrade: true
+
+# Outputs shared with other CloudFormation stacks.
+Outputs:
+
+  DatabaseSecurityGroupId:
+    Description: ID of the Nordvik database security group
+    Value: !Ref DatabaseSecurityGroup
+    Export:
+      Name: nordvik-db-sg-id
+
+  EFSSecurityGroupId:
+    Description: ID of the Nordvik EFS security group
+    Value: !Ref EFSSecurityGroup
+    Export:
+      Name: nordvik-efs-sg-id
+
+  EFSFileSystemId:
+    Description: ID of the Nordvik EFS file system
+    Value: !Ref NordvikEFS
+    Export:
+      Name: nordvik-efs-id
+
+  DatabaseEndpoint:
+    Description: MariaDB database endpoint
+    Value: !GetAtt NordvikDatabase.Endpoint.Address
+    Export:
+      Name: nordvik-db-endpoint
+
+  DatabasePort:
+    Description: MariaDB database port
+    Value: !GetAtt NordvikDatabase.Endpoint.Port
+    Export:
+      Name: nordvik-db-port
+
+  BackupBucketName:
+    Description: Nordvik backup bucket name
+    Value: !Ref BackupBucket
+    Export:
+      Name: nordvik-backup-bucket-name
