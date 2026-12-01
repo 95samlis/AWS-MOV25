@@ -40,7 +40,7 @@ Resources:
   NordvikConsultantGroup:
     Type: AWS::IAM::Group
     Properties:
-      GroupName: nordivk-konsult
+      GroupName: nordvik-konsult
       Policies:
         - PolicyName: nordvik-consultant-readonly
           PolicyDocument:
