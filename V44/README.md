@@ -269,7 +269,7 @@ Nekad åtkomst via mobilnät
 
 ### Subnet association
 
-NACL:en kopplades till `novatrix-public` så att reglerna gäller för det publika subnätet.
+NACL:en kopplades till `novatrix-public` så att reglerna gäller för det publika subnätet
 
 <img width="2054" height="236" alt="image" src="https://github.com/user-attachments/assets/3acfc9aa-5f2d-420b-b502-91f49a148a67" />
 
