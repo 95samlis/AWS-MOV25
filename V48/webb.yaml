@@ -1,0 +1,46 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Novatrix V48 - CloudWatch Agent permissions
+
+Resources:
+  CloudWatchAgentPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: novatrix-cloudwatch-agent
+      Roles:
+        - novatrix-ec2-s3-read
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - cloudwatch:PutMetricData
+            Resource: '*'
+
+          - Effect: Allow
+            Action:
+              - ec2:DescribeTags
+              - ec2:DescribeVolumes
+            Resource: '*'
+
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              - logs:DescribeLogStreams
+              - logs:DescribeLogGroups
+              - logs:PutRetentionPolicy
+            Resource: '*'
+
+          - Effect: Allow
+            Action:
+              - ssm:GetParameter
+              - ssm:GetParameters
+            Resource:
+              - arn:aws:ssm:eu-north-1:017636909046:parameter/AmazonCloudWatch-novatrix
+
+Outputs:
+  CloudWatchAgentPolicyArn:
+    Description: CloudWatch Agent policy ARN
+    Value: !Ref CloudWatchAgentPolicy
