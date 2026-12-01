@@ -1,33 +1,87 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Nordvik EC2 and CloudWatch Agent permissions
+Description: Nordvik web server and IAM infrastructure
 
 Parameters:
+  # Select an Amazon Linux 2023 AMI in eu-north-1 (Stockholm).
   AmiId:
     Type: AWS::EC2::Image::Id
-    Description: Amazon Linux 2023 AMI ID
+    Description: Amazon Linux 2023 AMI ID in eu-north-1
 
-  SubnetId:
+  # Select an existing Nordvik subnet.
+  WebSubnetId:
     Type: AWS::EC2::Subnet::Id
-    Description: Existing subnet from Network stack
+    Description: Existing Nordvik subnet for the web server
 
-  WebSecurityGroupId:
-    Type: AWS::EC2::SecurityGroup::Id
-    Description: Existing web security group from Network stack
-
+  # Existing EC2 key pair used for initial administration.
   KeyPairName:
     Type: AWS::EC2::KeyPair::KeyName
-    Default: nova-key
+    Description: Existing EC2 key pair
 
+  # Name of the CloudWatch Agent configuration stored in Parameter Store.
   CloudWatchConfigParameterName:
     Type: String
     Default: AmazonCloudWatch-nordvik
+    Description: SSM Parameter Store name for CloudWatch Agent configuration
 
 Resources:
 
-  # IAM role for the EC2 instance
+  # IAM group for Nordvik IT administrators.
+  # Create the three individual IAM users manually and add them to this group.
+  NordvikAdminGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: nordvik-admin
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AdministratorAccess
+
+  # IAM group for the external consultant.
+  # Create the individual user manually and add the user to this group.
+  # The consultant can view infrastructure and monitoring but cannot make changes.
+  NordvikConsultantGroup:
+    Type: AWS::IAM::Group
+    Properties:
+      GroupName: nordivk-konsult
+      Policies:
+        - PolicyName: nordvik-consultant-readonly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Read information about infrastructure resources.
+              - Sid: DescribeInfrastructure
+                Effect: Allow
+                Action:
+                  - ec2:Describe*
+                  - autoscaling:Describe*
+                  - elasticloadbalancing:Describe*
+                  - rds:Describe*
+                  - elasticfilesystem:Describe*
+                Resource: '*'
+
+              # Read CloudWatch metrics, alarms and logs.
+              - Sid: ReadMonitoring
+                Effect: Allow
+                Action:
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:DescribeAlarmHistory
+                  - cloudwatch:GetDashboard
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:ListDashboards
+                  - cloudwatch:ListMetrics
+                  - logs:Describe*
+                  - logs:FilterLogEvents
+                  - logs:GetLogEvents
+                  - logs:GetLogGroupFields
+                  - logs:GetLogRecord
+                  - logs:GetQueryResults
+                Resource: '*'
+
+  # IAM role assumed by the Nordvik EC2 web server.
+  # EC2 receives temporary role credentials; no access keys are stored on the server.
   WebInstanceRole:
     Type: AWS::IAM::Role
     Properties:
+      RoleName: nordvik-ec2-role
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -36,14 +90,16 @@ Resources:
               Service: ec2.amazonaws.com
             Action: sts:AssumeRole
 
-  # Instance Profile connects IAM role to EC2
+  # Instance Profile connects the IAM role to the EC2 instance.
   WebInstanceProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
+      InstanceProfileName: nordvik-ec2-profile
       Roles:
         - !Ref WebInstanceRole
 
-  # CloudWatch Agent permissions
+  # CloudWatch Agent permissions based on the previous CloudWatch Agent policy.
+  # The agent is installed and configured manually.
   CloudWatchAgentPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
@@ -79,28 +135,64 @@ Resources:
               - ssm:GetParameter
               - ssm:GetParameters
             Resource:
-              - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${CloudWatchConfigParameterName}'
+              - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${CloudWatchConfigParameterName}
 
-  # EC2 Web Server
-  NordvikWeb:
+  # EC2 may list the backup bucket and read/write backup objects.
+  # No DeleteObject permission is granted, as required by Nordvik.
+  S3BackupAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nordvik-s3-backup-access
+      Roles:
+        - !Ref WebInstanceRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ListBackupBucket
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:GetBucketLocation
+            Resource:
+              - !ImportValue nordvik-backup-bucket-arn
+
+          - Sid: ReadAndWriteBackupObjects
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+            Resource:
+              - Fn::Sub:
+                  - '${BackupBucketArn}/*'
+                  - BackupBucketArn: !ImportValue nordvik-backup-bucket-arn
+
+  # Nordvik WordPress web server.
+  # WordPress, Apache and PHP are installed/configured manually after creation.
+  NordvikWebServer:
     Type: AWS::EC2::Instance
     DependsOn:
       - CloudWatchAgentPolicy
+      - S3BackupAccessPolicy
     Properties:
       ImageId: !Ref AmiId
       InstanceType: t3.micro
       KeyName: !Ref KeyPairName
-
-      SubnetId: !Ref SubnetId
-
+      SubnetId: !Ref WebSubnetId
       SecurityGroupIds:
-        - !Ref WebSecurityGroupId
-
+        - !ImportValue nordvik-web-sg-id
       IamInstanceProfile: !Ref WebInstanceProfile
 
       MetadataOptions:
         HttpEndpoint: enabled
         HttpTokens: required
+
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 10
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
 
       Tags:
         - Key: Name
@@ -109,17 +201,29 @@ Resources:
 Outputs:
 
   WebInstanceId:
-    Description: EC2 instance ID
-    Value: !Ref NordvikWeb
+    Description: ID of the Nordvik EC2 web server
+    Value: !Ref NordvikWebServer
 
   WebPrivateIP:
-    Description: Private IP address
-    Value: !GetAtt NordvikWeb.PrivateIp
-
-  CloudWatchAgentPolicyArn:
-    Description: CloudWatch Agent policy ARN
-    Value: !Ref CloudWatchAgentPolicy
+    Description: Private IP address of the Nordvik web server
+    Value: !GetAtt NordvikWebServer.PrivateIp
 
   WebInstanceRoleArn:
-    Description: EC2 IAM Role ARN
+    Description: IAM role ARN used by the web server
     Value: !GetAtt WebInstanceRole.Arn
+
+  AdminGroupName:
+    Description: IAM group for Nordvik IT administrators
+    Value: !Ref NordvikAdminGroup
+
+  ConsultantGroupName:
+    Description: IAM group for the external consultant
+    Value: !Ref NordvikConsultantGroup
+
+  CloudWatchAgentPolicyArn:
+    Description: CloudWatch Agent managed policy ARN
+    Value: !Ref CloudWatchAgentPolicy
+
+  S3BackupAccessPolicyArn:
+    Description: S3 backup access policy ARN
+    Value: !Ref S3BackupAccessPolicy
