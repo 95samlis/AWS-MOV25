@@ -1,0 +1,125 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Nordvik EC2 and CloudWatch Agent permissions
+
+Parameters:
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Amazon Linux 2023 AMI ID
+
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Existing subnet from Network stack
+
+  WebSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Existing web security group from Network stack
+
+  KeyPairName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Default: nova-key
+
+  CloudWatchConfigParameterName:
+    Type: String
+    Default: AmazonCloudWatch-nordvik
+
+Resources:
+
+  # IAM role for the EC2 instance
+  WebInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+
+  # Instance Profile connects IAM role to EC2
+  WebInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref WebInstanceRole
+
+  # CloudWatch Agent permissions
+  CloudWatchAgentPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nordvik-cloudwatch-agent
+      Roles:
+        - !Ref WebInstanceRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - cloudwatch:PutMetricData
+            Resource: '*'
+
+          - Effect: Allow
+            Action:
+              - ec2:DescribeTags
+              - ec2:DescribeVolumes
+            Resource: '*'
+
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              - logs:DescribeLogStreams
+              - logs:DescribeLogGroups
+              - logs:PutRetentionPolicy
+            Resource: '*'
+
+          - Effect: Allow
+            Action:
+              - ssm:GetParameter
+              - ssm:GetParameters
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${CloudWatchConfigParameterName}'
+
+  # EC2 Web Server
+  NordvikWeb:
+    Type: AWS::EC2::Instance
+    DependsOn:
+      - CloudWatchAgentPolicy
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: t3.micro
+      KeyName: !Ref KeyPairName
+
+      SubnetId: !Ref SubnetId
+
+      SecurityGroupIds:
+        - !Ref WebSecurityGroupId
+
+      IamInstanceProfile: !Ref WebInstanceProfile
+
+      MetadataOptions:
+        HttpEndpoint: enabled
+        HttpTokens: required
+
+      Tags:
+        - Key: Name
+          Value: nordvik-web
+
+Outputs:
+
+  WebInstanceId:
+    Description: EC2 instance ID
+    Value: !Ref NordvikWeb
+
+  WebPrivateIP:
+    Description: Private IP address
+    Value: !GetAtt NordvikWeb.PrivateIp
+
+  CloudWatchAgentPolicyArn:
+    Description: CloudWatch Agent policy ARN
+    Value: !Ref CloudWatchAgentPolicy
+
+  WebInstanceRoleArn:
+    Description: EC2 IAM Role ARN
+    Value: !GetAtt WebInstanceRole.Arn
