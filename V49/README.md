@@ -221,9 +221,9 @@ Rollen har två policys:
 
 ### Verifiering 
 
-<img width="1006" height="234" alt="image" src="https://github.com/user-attachments/assets/327d007c-5dfb-4511-b947-6ad3d4e607f6" />
+<img width="500" height="100" alt="image" src="https://github.com/user-attachments/assets/327d007c-5dfb-4511-b947-6ad3d4e607f6" />
 
-<img width="760" height="434" alt="Skärmbild 2026-12-04 185238" src="https://github.com/user-attachments/assets/0a2e4892-5e33-47fc-8fbf-6aec3c9d1f21" />
+<img width="350" height="200" alt="Skärmbild 2026-12-04 185238" src="https://github.com/user-attachments/assets/0a2e4892-5e33-47fc-8fbf-6aec3c9d1f21" />
 
 ---
 
