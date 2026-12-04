@@ -182,9 +182,11 @@ Syfte: Att använda gruppbaserad behörighetshantering enligt RBAC. Det gör det
 
 ### Verifiering
 
+MFA: Alla fem IAM-användare har MFA aktiverat för säkrare inloggning.
+
+
 <img width="2248" height="436" alt="image" src="https://github.com/user-attachments/assets/91b02d69-975c-4fa1-9dd3-f0e84171c50f" />
 
-MFA: Alla fem IAM-användare har MFA aktiverat för säkrare inloggning.
 
 <img width="2276" height="150" alt="image" src="https://github.com/user-attachments/assets/e59d40d1-b6f6-4907-8c2c-e2ab336de13b" />
 
