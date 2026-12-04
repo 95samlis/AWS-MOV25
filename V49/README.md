@@ -1,4 +1,4 @@
-# CloudFormation
+## CloudFormation nordvik-data
 
 CloudFormation-stacken nordvik-network skapar Nordviks nätverk i AWS. Den bygger ett VPC med publika och privata subnät i två availability zones i eu-north-1. Det ger en grund för webbservrar, databaser och lastbalanserare.
 
@@ -40,7 +40,7 @@ Stacken skapar ett VPC med fyra subnät: två publika och två privata. De är f
 - nordvik-public-nacl – styr vilken trafik som tillåts till och från de publika subnäten.
 - De privata subnäten använder VPC:ts standard-ACL.
 
-Syfte: Att dela upp nätverket så att publika och privata resurser hålls åtskilda.
+Jag har lagt nätverket i två Availability Zones för att minska risken att allt slutar fungera om en zon får problem. Jag har också delat upp nätverket i publika och privata subnät för att hålla resurserna åtskilda.
 
 ### Verifiering
 
@@ -51,7 +51,7 @@ Syfte: Att dela upp nätverket så att publika och privata resurser hålls åtsk
 
 ## Internet Gateway
 
-Stacken skapar nordvik-igw, som kopplar det publika nätverket till internet.
+Stacken skapar nordvik-igw som kopplar det publika nätverket till nätet, det gör att resurser i de publika subnäten kan kommunicera med internet.
 
 ## Security Groups
 
@@ -86,6 +86,28 @@ nordvik-s3-endpoint gör att resurser i det privata nätverket kan nå S3 utan a
 
 ---
 
+## CloudFormation  nordvik-data
 
+CloudFormation-stacken nordvik-data skapar lagring för Nordviks filer och säkerhetskopior. Den innehåller ett EFS-filsystem och en S3-bucket för backup.
 
----
+| Resurs | Namn | Funktion |
+|---|---|---|
+| S3 Bucket | nordvik-backup-22 | Lagrar säkerhetskopior |
+| S3 Bucket Policy | nordvik-backup-22 | Kräver säker anslutning via HTTPS |
+| EFS | nordvik-efs | Delad fillagring |
+| EFS Mount Target A | – | Ansluter EFS till privat subnät A |
+| EFS Mount Target B | – | Ansluter EFS till privat subnät B |
+| Security Group | nordvik-efs-sg | Styr åtkomsten till EFS |
+
+### EFS
+
+Jag har skapat ett krypterat filsystem som heter nordvik-efs. Där kan webbservrarna spara och dela filer.
+Jag har också skapat två Mount Targets, ett i varje privat subnät, så att EFS kan användas i båda tillgänglighetszonerna.
+Med EFS uppfylls kravet på delad fillagring. Filerna sparas separat från webbservrarna och finns därför kvar även om en server byts ut.
+
+### Verifiering
+
+<img width="2602" height="176" alt="image" src="https://github.com/user-attachments/assets/511690c3-917f-42f1-a46b-0c0562403696" />
+
+<img width="2240" height="238" alt="image" src="https://github.com/user-attachments/assets/6f9b1917-357f-48f5-abec-e045e6619fef" />
+
