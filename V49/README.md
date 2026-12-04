@@ -206,3 +206,94 @@ Syfte: Webbservern får nödvändiga behörigheter utan att åtkomstnycklar beh�
 ## Säkerhet för EC2
 
 Mallen kräver IMDSv2 för åtkomst till instansmetadata och skapar en krypterad
+
+---
+
+## IAM-roll och behörigheter för EC2
+
+Stacken skapar rollen `nordvik-ec2-role` och Instance Profile `nordvik-ec2-profile`, som kopplar rollen till webbservern. 
+Syftet är att ge webbservern rätt behörigheter utan att behöva spara åtkomstnycklar på servern.
+
+Rollen har två policys:
+
+* `nordvik-cloudwatch-agent` gör att webbservern kan skicka mätvärden och loggar till CloudWatch.
+* `nordvik-s3-backup-access` gör att webbservern kan läsa och spara säkerhetskopior i S3, men inte ta bort dem.
+
+### Verifiering 
+
+<img width="1006" height="234" alt="image" src="https://github.com/user-attachments/assets/327d007c-5dfb-4511-b947-6ad3d4e607f6" />
+
+<img width="760" height="434" alt="Skärmbild 2026-12-04 185238" src="https://github.com/user-attachments/assets/0a2e4892-5e33-47fc-8fbf-6aec3c9d1f21" />
+
+---
+
+## Amazon RDS – Databas
+
+Jag har valt Amazon RDS med MariaDB för att lagra WordPress webbplatsdata. Databasen hanteras av AWS och är separat från webbservern.
+
+### Databaskonfiguration
+
+| Inställning | Värde |
+|---|---|
+| AWS-tjänst | Amazon RDS |
+| Databasidentifierare | nordivik-db |
+| Databasmotor | MariaDB |
+| Databasnamn | wordpress |
+| Användare | admin |
+| Region | eu-north-1 (Stockholm) |
+| Port | 3306 |
+
+Databasen är privat och kan inte nås direkt från internet. Säkerhetsgruppen `nordvik-db-sg` tillåter endast anslutningar på port 3306 från webbserverns säkerhetsgrupp `nordvik-web-sg`.
+
+### Verifiering
+
+<img width="2192" height="106" alt="image" src="https://github.com/user-attachments/assets/ba6e07f3-a432-4bb9-bf9f-6f4690fa4602" />
+
+
+### Säkerhetsgrupp för databasen
+
+Säkerhetsgruppen `nordvik-db-sg` tillåter webbservrarna att ansluta till databasen via port 3306. Publicly accessible är inställt på No, vilket innebär att databasen inte kan nås direkt från internet. Detta skyddar databasen och begränsar åtkomsten till webbservrarna.
+
+### Verifiering 
+
+<img width="862" height="304" alt="databas 1" src="https://github.com/user-attachments/assets/6e1b4ba3-5814-4b6d-ac20-1dbf7df37ef0" />
+
+<img width="2596" height="226" alt="Databas02" src="https://github.com/user-attachments/assets/eb0a8a00-408c-4332-a39d-f388e13ef900" />
+
+## EFS – Delad fillagring
+
+Jag har skapat ett krypterat EFS-filsystem som heter `nordvik-efs`. Det har monteringsmål i två Availability Zones, `eu-north-1a` och `eu-north-1b`. 
+EFS är kopplat till webbservern på `/var/www/html/wp-content`, där WordPress sparar sina uppladdade filer. Det gör att webbservrarna kan dela filer och att filerna finns kvar även om en server går bort.
+
+### Verifiering 
+
+<img width="2606" height="156" alt="Efs1" src="https://github.com/user-attachments/assets/fd87f3d7-1b29-4404-b071-802eea76172b" />
+
+<img width="2458" height="256" alt="efs2" src="https://github.com/user-attachments/assets/3d186ca3-c5bc-4b17-be9d-38c7747a4496" />
+
+<img width="1078" height="132" alt="efsmontering" src="https://github.com/user-attachments/assets/6ef3606d-05ba-4823-8ecf-c7748ddd28cf" />
+
+---
+
+## Launch Template – nordvik-web-lt
+
+Jag har skapat en Launch Template som heter `nordvik-web-lt`. Den används som mall när Auto Scaling startar nya webbservrar automatiskt.
+
+Mallen använder:
+
+* min egen AMI `nordvik-web-ami`
+* instanstypen `t3.micro`
+* nyckelparet `nova-key`
+* säkerhetsgruppen `nordvik-web-sg`
+* IAM-profilen `nordvik-ec2-profile`
+
+Jag har också aktiverat inställningen för EC2 Auto Scaling. Subnät väljs senare, när jag skapar Auto Scaling Group.
+
+### Verifiering 
+
+<img width="2600" height="114" alt="image" src="https://github.com/user-attachments/assets/349c7ca6-be4d-4289-b17d-c1aa3dd1433f" />
+
+<img width="2266" height="100" alt="image" src="https://github.com/user-attachments/assets/c00f3164-3aab-4c57-b907-c1cd3814360b" />
+
+
+
