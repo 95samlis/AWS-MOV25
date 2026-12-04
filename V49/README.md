@@ -1,0 +1,93 @@
+# CloudFormation
+
+CloudFormation-stacken nordvik-network skapar Nordviks nätverk i AWS. Den bygger ett VPC med publika och privata subnät i två availability zones i eu-north-1. Det ger en grund för webbservrar, databaser och lastbalanserare.
+
+| Resurs | Namn | Funktion |
+|---|---|---|
+| VPC | nordvik-vpc | Nordviks isolerade nätverk |
+| Publikt subnät A | nordvik-public-a | Publik trafik i AZ 1a |
+| Publikt subnät B | nordvik-public-b | Publik trafik i AZ 1b |
+| Privat subnät A | nordvik-private-a | Interna resurser i AZ 1a |
+| Privat subnät B | nordvik-private-b | Interna resurser i AZ 1b |
+| Internet Gateway | nordvik-igw | Internetanslutning för publika subnät |
+| Publik Route Table | nordvik-public-rt | Styr trafik till Internet Gateway |
+| Privat Route Table | nordvik-private-rt | Intern trafik utan direkt internetväg |
+| Security Group | nordvik-alb-sg | Tillåter HTTP och HTTPS till lastbalanseraren |
+| Security Group | nordvik-web-sg | Skyddar webbservrarna |
+| Network ACL | nordvik-public-nacl | Extra trafikfiltrering för publika subnät |
+| S3 Gateway Endpoint | – | Ger privata resurser åtkomst till S3 utan NAT Gateway |
+
+---
+
+## VPC och subnät
+
+Stacken skapar ett VPC med fyra subnät: två publika och två privata. De är fördelade över två Availability Zones (eu-north-1a och eu-north-1b).
+
+### Subnät
+
+- nordvik-public-a – 10.0.1.0/24
+- nordvik-public-b – 10.0.3.0/24
+- nordvik-private-a – 10.0.2.0/24
+- nordvik-private-b – 10.0.4.0/24
+
+### Routetabeller
+
+- nordvik-public-rt – används av de publika subnäten för trafik till internet.
+- nordvik-private-rt – används av de privata subnäten, som saknar direkt internetanslutning.
+
+### Network ACL
+
+- nordvik-public-nacl – styr vilken trafik som tillåts till och från de publika subnäten.
+- De privata subnäten använder VPC:ts standard-ACL.
+
+Syfte: Att dela upp nätverket så att publika och privata resurser hålls åtskilda.
+
+### Verifiering
+
+
+<img width="2458" height="212" alt="VPCsubnet" src="https://github.com/user-attachments/assets/932243d3-50a4-41d7-95a6-6b200687e78a" />
+<img width="1608" height="240" alt="vpc2" src="https://github.com/user-attachments/assets/3f9d9c23-62a1-463f-b915-eb18e5527a90" />
+
+
+## Internet Gateway
+
+Stacken skapar nordvik-igw, som kopplar det publika nätverket till internet.
+
+## Security Groups
+
+Stacken skapar två Security Groups:
+
+- nordvik-alb-sg – tillåter trafik på port 80 och 443 till lastbalanseraren.
+- nordvik-web-sg – tillåter webbtrafik från lastbalanseraren och SSH från en godkänd IP-adress.
+
+## S3 Gateway Endpoint
+
+Stacken skapar en koppling till S3 via de privata subnets routetabell. Det gör att resurser i det privata nätverket kan nå S3 utan att gå via internet.
+
+### Verifiering
+
+<img width="2484" height="142" alt="gateway1" src="https://github.com/user-attachments/assets/e2fec80a-9012-4927-bd5a-f42f2ab0f74b" />
+<img width="2656" height="214" alt="sg-groups" src="https://github.com/user-attachments/assets/0fd6e854-8e67-4fab-9254-d4a4d355bf6a" />
+
+
+Security Groups styr trafiken till resurserna. Lastbalanseraren tillåter HTTP och HTTPS från alla IP-adresser, medan webbservern bara tillåter HTTP och SSH från min IP-adress.
+
+bild regler-web-sg regler-lastbalanserare
+
+<img width="2608" height="166" alt="regler-web-sg" src="https://github.com/user-attachments/assets/39616801-4fc9-4406-81d7-30f21929561d" />
+
+<img width="2516" height="154" alt="regler-lastbalanserare" src="https://github.com/user-attachments/assets/dd7df3ba-cbd3-466f-b22a-8a28226f8920" />
+
+
+### Verifiering
+
+nordvik-s3-endpoint gör att webbservrar i det privata nätverket kan nå S3 på ett säkert sätt utan att gå via internet.
+
+<img width="2440" height="108" alt="s3-endpoint" src="https://github.com/user-attachments/assets/80a33de4-910d-4321-93a8-b1d15dc9a317" />
+
+
+---
+
+
+
+---
