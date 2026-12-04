@@ -111,3 +111,22 @@ Med EFS uppfylls kravet på delad fillagring. Filerna sparas separat från webbs
 
 <img width="2240" height="238" alt="image" src="https://github.com/user-attachments/assets/6f9b1917-357f-48f5-abec-e045e6619fef" />
 
+## Security Group för EFS
+
+CloudFormation skapar Security Group `nordvik-efs-sg`. Den tillåter trafik på port 2049 (NFS) från webbservrarnas Security Group `nordvik-web-sg`.
+Det gör att webbservrarna kan ansluta till EFS och dela filer, samtidigt som åtkomsten begränsas till webbservrarna.
+
+## Verifiering
+
+<img width="2518" height="242" alt="image" src="https://github.com/user-attachments/assets/27dd21b6-d8ce-4078-8995-b90b51b27307" />
+
+## S3 Bucket
+
+CloudFormation skapar bucketen `nordvik-backup-22` i regionen (`eu-north-1`). Den ska användas för säkerhetskopior.
+
+<img width="1626" height="104" alt="image" src="https://github.com/user-attachments/assets/3ccc1bd9-8f65-43b9-b865-14b075173ac7" />
+
+Block all public access är aktiverat. Det innebär att bucketen och dess filer inte kan nås publikt.
+
+<img width="754" height="114" alt="image" src="https://github.com/user-attachments/assets/25cb092d-0a33-4f58-b83b-fd8175d9469a" />
+
