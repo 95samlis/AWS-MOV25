@@ -15,7 +15,7 @@ CloudFormation-stacken nordvik-network skapar Nordviks nätverk i AWS. Den bygge
 | Security Group | nordvik-alb-sg | Tillåter HTTP och HTTPS till lastbalanseraren |
 | Security Group | nordvik-web-sg | Skyddar webbservrarna |
 | Network ACL | nordvik-public-nacl | Extra trafikfiltrering för publika subnät |
-| S3 Gateway Endpoint | – | Ger privata resurser åtkomst till S3 utan NAT Gateway |
+| S3 Gateway Endpoint | nordvik-s3-endpoint | Ger privata resurser åtkomst till S3 utan NAT Gateway |
 
 ---
 
