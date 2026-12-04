@@ -130,3 +130,77 @@ Block all public access är aktiverat. Det innebär att bucketen och dess filer 
 
 <img width="754" height="114" alt="image" src="https://github.com/user-attachments/assets/25cb092d-0a33-4f58-b83b-fd8175d9469a" />
 
+### S3-kryptering
+
+Jag har aktiverat SSE-S3 så att nya filer i `nordvik-backup-22` krypteras automatiskt. Det hjälper till att skydda Nordviks säkerhetskopior.
+
+Verifiering: Krypteringen syns i AWS-portalen och är även inställd i CloudFormation-mallen `data.yaml`.
+
+### S3 – Livscykelregel för 30 dagars lagring
+
+CloudFormation skapar en livscykelregel som automatiskt tar bort säkerhetskopior efter 30 dagar. Jag har verifierat att regeln är aktiverad i AWS-portalen.
+
+<img width="2256" height="250" alt="image" src="https://github.com/user-attachments/assets/7892a1a0-b3a0-4ebd-92d0-1f0b32fd9621" />
+
+---
+
+# CloudFormation – webb
+
+CloudFormation-stacken `webb` skapar Nordviks webbserver och tillhörande IAM-behörigheter. Den innehåller en EC2-instans för WordPress, IAM-grupper för administratörer och konsulten samt behörigheter för övervakning och säkerhetskopiering.
+
+## Resurser som stacken skapar
+
+| Resurs | Namn | Funktion |
+|---|---|---|
+| EC2 | nordvik-web | Webbserver |
+| IAM Group | nordvik-admin | Administratörsbehörighet för Nordvik IT |
+| IAM Group | nordvik-konsult | Läsbehörighet för extern konsult |
+| IAM Role | nordvik-ec2-role | Behörigheter för EC2 |
+| Instance Profile | nordvik-ec2-profile | Kopplar rollen till EC2 |
+| Managed Policy | nordvik-cloudwatch-agent | Behörigheter för CloudWatch Agent |
+| Managed Policy | nordvik-s3-backup-access | Läs- och skrivbehörighet till S3-backup |
+
+## EC2 – webbserver
+
+Stacken skapar en EC2-instans med namnet nordvik-web. Instansen använder typen t3.micro, har en krypterad 10 GB gp3-disk och placeras i det subnät som anges vid driftsättningen. Det är på denna instans som Nordviks webbplats kommer att köras.
+
+### Verifiering
+
+<img width="2042" height="76" alt="image" src="https://github.com/user-attachments/assets/e11fbbfe-9422-4416-8bbe-465f5443d9f9" />
+
+
+## IAM – Användargrupper
+
+Stacken skapar två IAM-grupper:
+
+* `nordvik-admin` får administratörsbehörighet via AWS AdministratorAccess.
+* `nordvik-konsult` får läsbehörighet för infrastrukturen och övervakningen.
+
+Själva IAM-användarna skapas manuellt och läggs till i respektive grupp.
+
+Syfte: Att använda gruppbaserad behörighetshantering enligt RBAC. Det gör det enklare att administrera behörigheter och att lägga till eller ta bort användare utan att behöva ändra behörigheter för varje person separat.
+
+### Verifiering
+
+<img width="2248" height="436" alt="image" src="https://github.com/user-attachments/assets/91b02d69-975c-4fa1-9dd3-f0e84171c50f" />
+
+MFA: Alla fem IAM-användare har MFA aktiverat för säkrare inloggning.
+
+<img width="2276" height="150" alt="image" src="https://github.com/user-attachments/assets/e59d40d1-b6f6-4907-8c2c-e2ab336de13b" />
+
+
+
+## IAM – roll och behörigheter för EC2
+
+Stacken skapar rollen `nordvik-ec2-role` och Instance Profile `nordvik-ec2-profile`, som kopplar rollen till webbservern.
+
+Rollen får två huvudsakliga behörigheter:
+
+* `nordvik-cloudwatch-agent` ger behörighet att skicka övervakningsdata och loggar till CloudWatch samt läsa konfiguration från Parameter Store.
+* `nordvik-s3-backup-access` ger webbservern rätt att läsa och skriva säkerhetskopior i S3, men inte radera dem.
+
+Syfte: Webbservern får nödvändiga behörigheter utan att åtkomstnycklar behöver sparas på servern.
+
+## Säkerhet för EC2
+
+Mallen kräver IMDSv2 för åtkomst till instansmetadata och skapar en krypterad
