@@ -62,7 +62,7 @@ Stacken skapar två Security Groups:
 
 ## S3 Gateway Endpoint
 
-Stacken skapar en koppling till S3 via de privata subnets routetabell. Det gör att resurser i det privata nätverket kan nå S3 utan att gå via internet.
+Stacken skapar en koppling till S3 via den privata routetabellen. Det gör att resurser i det privata nätverket kan nå S3 utan att gå via internet.
 
 ### Verifiering
 
@@ -72,8 +72,6 @@ Stacken skapar en koppling till S3 via de privata subnets routetabell. Det gör 
 
 Security Groups styr trafiken till resurserna. Lastbalanseraren tillåter HTTP och HTTPS från alla IP-adresser, medan webbservern bara tillåter HTTP och SSH från min IP-adress.
 
-bild regler-web-sg regler-lastbalanserare
-
 <img width="2608" height="166" alt="regler-web-sg" src="https://github.com/user-attachments/assets/39616801-4fc9-4406-81d7-30f21929561d" />
 
 <img width="2516" height="154" alt="regler-lastbalanserare" src="https://github.com/user-attachments/assets/dd7df3ba-cbd3-466f-b22a-8a28226f8920" />
@@ -81,7 +79,7 @@ bild regler-web-sg regler-lastbalanserare
 
 ### Verifiering
 
-nordvik-s3-endpoint gör att webbservrar i det privata nätverket kan nå S3 på ett säkert sätt utan att gå via internet.
+nordvik-s3-endpoint gör att resurser i det privata nätverket kan nå S3 utan att gå via internet.
 
 <img width="2440" height="108" alt="s3-endpoint" src="https://github.com/user-attachments/assets/80a33de4-910d-4321-93a8-b1d15dc9a317" />
 
