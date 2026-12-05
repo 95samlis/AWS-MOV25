@@ -390,7 +390,7 @@ Testet fungerade. Webbservern kan alltså läsa och ladda upp filer till S3 utan
 
 ## Databasbackup från RDS till S3
 
-Jag anslöt till MariaDB från EC2-servern med användaren admin. Jag kontrollerade att WordPress-databasen innehöll sina tabeller.
+Jag anslöt till MariaDB från EC2-servern och kontrollerade att WordPress-databasen innehöll sina tabeller.
 
 Sedan skapade jag en backup av databasen med mysqldump och laddade upp den till S3-bucketen nordvik-backup-22, i mappen backup/.
 
