@@ -181,6 +181,17 @@ Själva IAM-användarna skapas manuellt och läggs till i respektive grupp.
 
 Syfte: Att använda gruppbaserad behörighetshantering enligt RBAC. Det gör det enklare att administrera behörigheter och att lägga till eller ta bort användare utan att behöva ändra behörigheter för varje person separat.
 
+### Verifiering av administratörsbehörighet
+
+AdministratorAccess är kopplad till administratörsgruppen nordvik-admin.
+
+<img width="1774" height="170" alt="Skärmbild 2026-12-05 083502" src="https://github.com/user-attachments/assets/96435dba-d7e7-4a40-a43a-18dd6c9bd163" />
+
+Policyn `nordvik-consultant-readonly` är tillagd i konsultgruppen.
+
+<img width="1404" height="142" alt="Skärmbild 2026-12-05 084728" src="https://github.com/user-attachments/assets/8e5f04c2-3354-4158-8aac-d6c7c6a92f27" />
+
+
 ### Verifiering
 
 MFA: Alla fem IAM-användare har MFA aktiverat för säkrare inloggning.
