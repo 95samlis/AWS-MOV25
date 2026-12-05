@@ -289,11 +289,70 @@ Mallen använder:
 
 Jag har också aktiverat inställningen för EC2 Auto Scaling. Subnät väljs senare, när jag skapar Auto Scaling Group.
 
-### Verifiering 
+### Resultat
 
 <img width="2600" height="114" alt="image" src="https://github.com/user-attachments/assets/349c7ca6-be4d-4289-b17d-c1aa3dd1433f" />
 
 <img width="2266" height="100" alt="image" src="https://github.com/user-attachments/assets/c00f3164-3aab-4c57-b907-c1cd3814360b" />
 
+## Target Group – nordvik-web-tg
 
+Jag har skapat en Target Group med namnet `nordvik-web-tg` för Nordviks webbservrar.
+
+Följande inställningar används:
+
+| Inställning | Värde |
+|---|---|
+| Target type | Instances |
+| Protocol | HTTP |
+| Port | 80 |
+| Health check path | /wp-login.php |
+| VPC | Nordviks VPC |
+
+Jag har registrerat den befintliga EC2-instansen `nordvik-web` som target på port 80. Target Group använder hälsokontroller för att kontrollera att webbservern kan ta emot trafik.
+
+### Resultat
+
+<img width="2242" height="270" alt="image" src="https://github.com/user-attachments/assets/a2bfbacf-da13-4989-ad42-ba8872795a66" />
+
+## Target Group – nordvik-web-tg
+
+Jag har skapat en target group som heter `nordvik-web-tg`. Den håller reda på vilka webbservrar som ska ta emot trafik och kontrollerar att de fungerar. Lastbalanseraren använder den för att skicka trafiken till rätt webbserver.
+
+## Application Load Balancer – nordvik-alb
+
+Jag har skapat en lastbalanserare som heter `nordvik-alb`. Den tar emot trafik från internet och skickar den vidare till webbservern via `nordvik-web-tg`.
+
+Den använder två publika subnät i olika Availability Zones. Det gör lösningen mer tillgänglig om något skulle sluta fungera.
+
+## Resultat
+
+Lastbalanseraren är skapad och har status Active.
+
+<img width="2696" height="296" alt="Skärmbild 2026-12-04 223702" src="https://github.com/user-attachments/assets/ed082470-7f1c-4589-859d-9a8ab9978560" />
+
+All trafik skickas till nordvik-web-tg via HTTP port 80.
+
+<img width="1860" height="228" alt="Skärmbild 2026-12-04 224113" src="https://github.com/user-attachments/assets/55f10d13-1825-4ed0-aaea-619dcbe5e948" />
+
+## Verifiering – WordPress via ALB
+
+Jag har öppnat Nordviks WordPress-sida via lastbalanserarens DNS-adress. Det visar att portalen är åtkomlig från internet via `nordvik-alb`.
+
+<img width="1738" height="848" alt="image" src="https://github.com/user-attachments/assets/6fe9cce0-a156-4cc9-8ea4-852ca63371b0" />
+
+
+---
+
+## Test – Automatisk skalning vid hög belastning
+
+Jag genomförde ett belastningstest genom att SSH-ansluta till de två webbservrarna och belasta deras processorer.
+
+När CPU-belastningen passerade skalningsmålet på 50 % reagerade Auto Scaling automatiskt. Antalet önskade instanser ökade först från två till tre och därefter från tre till fyra.
+
+## Resultat 
+
+Testet visar att Auto Scaling kan starta fler webbservrar när belastningen ökar.
+
+<img width="1762" height="292" alt="image" src="https://github.com/user-attachments/assets/2c2be157-4b6e-496b-90bc-ca8ded5384b1" />
 
