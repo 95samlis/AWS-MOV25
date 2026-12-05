@@ -356,3 +356,67 @@ Testet visar att Auto Scaling kan starta fler webbservrar när belastningen öka
 
 <img width="1762" height="292" alt="image" src="https://github.com/user-attachments/assets/2c2be157-4b6e-496b-90bc-ca8ded5384b1" />
 
+## Kontroll av Target Group 
+
+Jag kontrollerade Target Group `nordvik-web-tg` i AWS. Alla tre registrerade webbservrar hade status Healthy. Två servrar ligger i `eu-north-1a` och en i `eu-north-1b`.
+
+Det visar att ALB har friska webbservrar att skicka trafik till i båda Availability Zones.
+
+<img width="2658" height="218" alt="image" src="https://github.com/user-attachments/assets/7561a277-5302-4345-910a-10fcc45548ef" />
+
+
+## Kontroll av Auto Scaling Group
+
+Jag kontrollerade att Auto Scaling Group hade två servrar igång. Båda var Healthy och låg i varsin Availability Zone. Det visar att servrarna fungerar som de ska och att det finns en server i varje zon.
+
+<img width="2606" height="362" alt="Skärmbild 2026-12-05 051010" src="https://github.com/user-attachments/assets/2b8bec5e-fd6b-4fa0-9c5d-42d013bf9945" />
+
+## Test av EC2:s åtkomst till S3
+
+Jag kontrollerade att webbservern kunde komma åt S3 med hjälp av IAM-rollen `nordvik-ec2-role`.
+
+Först testade jag att lista innehållet i bucketen. Därefter skapade jag en liten testfil och laddade upp den till `nordvik-backup-22/backup/`.
+
+Jag kontrollerade sedan i AWS att filen fanns i S3.
+
+Testet fungerade. Webbservern kan alltså läsa och ladda upp filer till S3 utan att några åtkomstnycklar behöver sparas på servern.
+
+### Resultat 
+
+<img width="1238" height="166" alt="image" src="https://github.com/user-attachments/assets/d51f8bc0-8cac-45f7-bd82-dad2cd363716" />
+
+<img width="2410" height="180" alt="image" src="https://github.com/user-attachments/assets/5a8b972c-9e71-40f3-b336-2d7bdb20ad43" />
+
+
+## Databasbackup från RDS till S3
+
+Jag anslöt till MariaDB från EC2-servern med användaren admin. Jag kontrollerade att WordPress-databasen innehöll sina tabeller.
+
+Sedan skapade jag en backup av databasen med mysqldump och laddade upp den till S3-bucketen nordvik-backup-22, i mappen backup/.
+
+Jag kontrollerade med AWS CLI att backupfilen fanns i S3.
+
+Backupen sparas separat från webbservern. S3-bucketen är inställd på att ta bort filer efter 30 dagar.
+
+### Kontroll av backupen 
+
+<img width="1818" height="212" alt="Skärmbild 2026-12-05 053918" src="https://github.com/user-attachments/assets/4dfd347c-66f2-4626-8930-dda47e041bba" />
+
+<img width="1928" height="368" alt="Skärmbild 2026-12-05 054706" src="https://github.com/user-attachments/assets/ab79ec07-7c8c-4e8c-9f38-3a2ce5c6d94c" />
+
+### Test av backupskript
+
+Jag skapade ett skript som kopierar WordPress-databasen och bilderna från EFS till S3.
+
+Jag körde skriptet och kontrollerade att filerna hade laddats upp.
+
+Kontrollen visade att både databasbackupen och de fem bilderna fanns i S3.
+
+Filerna sparas i S3 och tas bort efter 30 dagar.
+
+Detta uppfyller Nordviks krav på att databas och filer ska säkerhetskopieras till S3 och sparas i 30 dagar, separat från webbservrarna.
+
+<img width="1830" height="496" alt="image" src="https://github.com/user-attachments/assets/bf3f4490-d32a-44b1-9a8a-73d7a890fbae" />
+
+
+---
