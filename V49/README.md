@@ -71,6 +71,7 @@ Stacken skapar en koppling till S3 via den privata routetabellen. Det gör att r
 
 
 Security Groups styr trafiken till resurserna. Lastbalanseraren tillåter HTTP och HTTPS från alla IP-adresser, medan webbservern bara tillåter HTTP och SSH från min IP-adress.
+Under arbetet tillåts SSH från min egen IP-adress. Vid driftsättning ändras regeln i nordvik-web-sg till Nordviks kontorsnät 198.51.100.0/24 och min tillfälliga IP-regel tas bort.
 
 <img width="2608" height="166" alt="regler-web-sg" src="https://github.com/user-attachments/assets/39616801-4fc9-4406-81d7-30f21929561d" />
 
@@ -420,3 +421,30 @@ Detta uppfyller Nordviks krav på att databas och filer ska säkerhetskopieras t
 
 
 ---
+
+### Test av konsultens läsbehörighet
+
+Jag loggade in med konsultkontot mikael.lindberg och kontrollerade att användaren kunde se EC2-instanserna.
+
+Jag försökte även stoppa en instans. AWS nekade åtgärden eftersom kontot saknar behörigheten ec2:StopInstances.
+
+Testet visar att konsulten kan läsa information om instanserna men inte stoppa dem.
+
+### Verifiering
+
+<img width="2108" height="204" alt="Skärmbild 2026-12-05 080442" src="https://github.com/user-attachments/assets/dcc27858-8179-4a0c-bbfa-0c37540e29e2" />
+<img width="2752" height="524" alt="Skärmbild 2026-12-05 080214" src="https://github.com/user-attachments/assets/7c7c12f4-2381-4468-812a-0f9ecd25a244" />
+
+### Test av läsbehörighet i S3
+
+Jag testade att EC2 kunde ladda ner `test-backup.txt` från S3. Jag kontrollerade även filens innehåll med `cat`. Filen kunde läsas utan problem.
+
+<img width="1716" height="186" alt="Skärmbild 2026-12-05 081101" src="https://github.com/user-attachments/assets/08d7a015-710a-4f0f-b2b3-1344027b9489" />
+
+### Test av raderingsbehörighet i S3
+
+Jag försökte radera `test-backup.txt` från S3 med EC2-servern. AWS nekade försöket med `AccessDenied` eftersom IAM-rollen saknar behörigheten `s3:DeleteObject`. 
+Testet visar att EC2 inte kan radera filer i bucketens backupmapp.
+
+<img width="1824" height="242" alt="Skärmbild 2026-12-05 081126" src="https://github.com/user-attachments/assets/2b1afb9c-57ba-431b-9bec-dfbb76859638" />
+
