@@ -1,4 +1,4 @@
-## CloudFormation nordvik-data
+## CloudFormation nordvik-network
 
 CloudFormation-stacken nordvik-network skapar Nordviks nätverk i AWS. Den bygger ett VPC med publika och privata subnät i två availability zones i eu-north-1. Det ger en grund för webbservrar, databaser och lastbalanserare.
 
@@ -217,7 +217,7 @@ Syfte: Webbservern får nödvändiga behörigheter utan att åtkomstnycklar beh�
 
 ## Säkerhet för EC2
 
-Mallen kräver IMDSv2 för åtkomst till instansmetadata och skapar en krypterad
+Mallen använder IMDSv2 och skapar en krypterad 10 GB-disk till EC2.
 
 ---
 
