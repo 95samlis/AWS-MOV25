@@ -514,7 +514,7 @@ Jag loggade in som extern konsult och kontrollerade CloudWatch. Konsulten kan se
 ### Kostnadsberäkning – EC2
 
 Nordviks webbservrar beräknas med två `t3.micro` som grund, fördelade över två Availability Zones. Vid månadsskiftet, då trafiken kan öka till 120 samtidiga besökare, räknar kalkylen med upp till fyra servrar. 
-Eftersom perioden med högre belastning sker mellan den 25:e och den 2:a har den uppskattats till åtta dagar per månad. Jag använder On-Demand-priser i beräkningen.
+Eftersom perioden med högre belastning sker mellan den 25:e och den 2:a har den uppskattats till åtta dagar per månad. Jag använder On-Demand-priser i beräkningen och varje instans har en krypterad 10 GB gp3-disk, vilket också ingår i kostnadsberäkningen.
 
 ### Kostnadsberäkning – RDS
 
@@ -547,6 +547,11 @@ Jag valde regionen Europe (Stockholm) och angav följande:
 * Dashboards: 1 styck.
 * Standardlarm: 3 stycken, för CPU, minne och disk.
 
+### Resultat: 
 
+Den uppskattade månadskostnaden är 108,34 USD. Det ligger 11,66 USD under Nordviks budget på 120 USD per månad.
+
+
+<img width="1978" height="794" alt="Skärmbild 2026-12-06 084831" src="https://github.com/user-attachments/assets/f62541f5-3586-44c9-a5c8-d026b9647abb" />
 
 
