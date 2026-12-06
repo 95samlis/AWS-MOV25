@@ -493,3 +493,60 @@ Jag har också skapat ett SNS-topic som heter `nordvik-larm`. Det ska användas 
 <img width="2516" height="208" alt="Skärmbild 2026-12-06 060125" src="https://github.com/user-attachments/assets/4a9ec5be-67b2-468d-88e6-6f2d5c4c796a" />
 
 <img width="2334" height="236" alt="Skärmbild 2026-12-06 060152" src="https://github.com/user-attachments/assets/dfb3ee12-3858-49d3-97bf-041d8c75b2c7" />
+
+### Dashboard
+
+Jag har även skapat en dashboard i CloudWatch för att samla övervakningen på ett ställe och få en bättre överblick över driften.
+
+<img width="1596" height="648" alt="image" src="https://github.com/user-attachments/assets/97a51bec-b292-4b7c-bc80-4e115f7ac11a" />
+
+## Verifiering av konsultbehörighet
+
+Jag loggade in som extern konsult och kontrollerade CloudWatch. Konsulten kan se larmen och deras status, men saknar behörighet att ändra dem. Det visar att läsbehörigheten fungerar som tänkt.
+
+<img width="2664" height="484" alt="image" src="https://github.com/user-attachments/assets/34aea792-332b-403c-b770-d383905e293f" />
+
+
+
+---
+
+
+### Kostnadsberäkning – EC2
+
+Nordviks webbservrar beräknas med två `t3.micro` som grund, fördelade över två Availability Zones. Vid månadsskiftet, då trafiken kan öka till 120 samtidiga besökare, räknar kalkylen med upp till fyra servrar. 
+Eftersom perioden med högre belastning sker mellan den 25:e och den 2:a har den uppskattats till åtta dagar per månad. Jag använder On-Demand-priser i beräkningen.
+
+### Kostnadsberäkning – RDS
+
+Jag tog med MariaDB med `db.t3.micro`, Single-AZ, On-Demand och 24 timmar per dygn i min beräkning. Lagringen sattes till 20 GB gp2. Database Insights Standard inkluderades, medan RDS Proxy valdes bort.
+
+### Kostnadsberäkning – EFS
+
+I kalkylen lade jag även till EFS med Standard Storage och 20 GB lagring. 
+
+### Kostnadsberäkning – VPC
+
+I VPC-kalkylatorn angav jag 3 publika IP-adresser som används av EC2-instanserna.
+
+### Application Load Balancer
+
+För lastbalanseraren angav jag 0,25 GB per timme i datatrafik till EC2-servrarna. 
+Det är en uppskattning som bygger på Nordviks krav på cirka 2 600 besök per dag och att varje besök använder drygt 2 MB data.
+
+### Kostnadsberäkning – S3
+
+Beräkningen för S3 uppskattade jag lagringsbehovet till 22 GB per månad i S3 Standard. Uppskattningen baseras på cirka 20 GB uppladdade filer och 2 GB databas som säkerhetskopieras. Säkerhetskopiorna lagras i S3 och sparas i 30 dagar.
+
+## Amazon CloudWatch
+
+Jag lade till Amazon CloudWatch i AWS Pricing Calculator för att uppskatta kostnaden för Nordviks övervakning.
+
+Jag valde regionen Europe (Stockholm) och angav följande:
+
+* Metrics: 6 stycken från CloudWatch Agent.
+* Dashboards: 1 styck.
+* Standardlarm: 3 stycken, för CPU, minne och disk.
+
+
+
+
