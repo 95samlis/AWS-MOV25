@@ -459,3 +459,37 @@ Testet visar att EC2 inte kan radera filer i bucketens backupmapp.
 
 <img width="1824" height="242" alt="Skärmbild 2026-12-05 081126" src="https://github.com/user-attachments/assets/2b1afb9c-57ba-431b-9bec-dfbb76859638" />
 
+---
+
+## Central övervakning och larm
+
+Jag har skapat en CloudWatch-konfiguration i Parameter Store som heter `AmazonCloudWatch-nordvik`. Den används för att samla in information om minne, disk och webbserverns loggar.
+
+Jag har också skapat två logggrupper för webbserverns access- och felloggar.
+
+Sedan uppdaterade jag Launch Template till version 2 och lade till installationen av CloudWatch Agent. Den nya versionen används nu som standard.
+
+### Resultat 
+
+<img width="2460" height="148" alt="image" src="https://github.com/user-attachments/assets/304b7c7d-1d83-4d05-8ec5-17f5e0169490" />
+
+<img width="2298" height="108" alt="image" src="https://github.com/user-attachments/assets/ed8f9f8e-998e-4a55-aacb-431f50047a03" />
+
+
+För att hålla koll på Nordviks webbservrar har jag skapat tre larm i Amazon CloudWatch. De övervakar CPU, minne och diskutrymme för att upptäcka om belastningen blir för hög.
+
+Larmen är inställda på följande gränsvärden:
+
+* CPU: Över 70 % användning.
+* Minne: Över 80 % användning.
+* Disk: Över 80 % användning.
+
+Jag har döpt larmen till `Nordvik-cpu-high`, `nordvik-minne` och `nordvik-disk`. När jag kontrollerade dem visade alla statusen OK.
+
+Jag har också skapat ett SNS-topic som heter `nordvik-larm`. Det ska användas för att skicka e-postmeddelanden när larmenen utlöses.
+
+### Verifiering
+
+<img width="2516" height="208" alt="Skärmbild 2026-12-06 060125" src="https://github.com/user-attachments/assets/4a9ec5be-67b2-468d-88e6-6f2d5c4c796a" />
+
+<img width="2334" height="236" alt="Skärmbild 2026-12-06 060152" src="https://github.com/user-attachments/assets/dfb3ee12-3858-49d3-97bf-041d8c75b2c7" />
