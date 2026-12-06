@@ -531,7 +531,9 @@ Jag loggade in som extern konsult och kontrollerade CloudWatch. Konsulten kan se
 
 ### Kostnadsberäkning – EC2
 
-Nordviks webbservrar beräknas med två `t3.micro` som grund, fördelade över två Availability Zones. Vid månadsskiftet, då trafiken kan öka till 120 samtidiga besökare, räknar kalkylen med upp till fyra servrar. 
+Nordviks webbservrar beräknas med två `t3.micro` som grund, fördelade över två Availability Zones. 
+Vid månadsskiftet, då trafiken kan öka till 120 samtidiga besökare, räknar kalkylen med upp till fyra servrar. 
+
 Eftersom perioden med högre belastning sker mellan den 25:e och den 2:a har den uppskattats till åtta dagar per månad. Jag använder On-Demand-priser i beräkningen och varje instans har en krypterad 10 GB gp3-disk, vilket också ingår i kostnadsberäkningen.
 
 ### Kostnadsberäkning – RDS
