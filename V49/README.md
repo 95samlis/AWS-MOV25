@@ -259,7 +259,7 @@ Jag har valt Amazon RDS med MariaDB för att lagra WordPress webbplatsdata. Data
 | Inställning | Värde |
 |---|---|
 | AWS-tjänst | Amazon RDS |
-| Databasidentifierare | nordivik-db |
+| Databasidentifierare | nordvik-db |
 | Databasmotor | MariaDB |
 | Databasnamn | wordpress |
 | Användare | admin |
@@ -497,7 +497,7 @@ Larmen är inställda på följande gränsvärden:
 
 Jag har döpt larmen till `Nordvik-cpu-high`, `nordvik-minne` och `nordvik-disk`. När jag kontrollerade dem visade alla statusen OK.
 
-Jag har också skapat ett SNS-topic som heter `nordvik-larm`. Det ska användas för att skicka e-postmeddelanden när larmenen utlöses.
+Jag har också skapat ett SNS-topic som heter `nordvik-larm`. Det ska användas för att skicka e-postmeddelanden när larmen utlöses.
 
 
 ### Verifiering
@@ -573,11 +573,18 @@ Den uppskattade månadskostnaden är 108,34 USD. Det ligger 11,66 USD under Nord
 <img width="1978" height="794" alt="Skärmbild 2026-12-06 084831" src="https://github.com/user-attachments/assets/f62541f5-3586-44c9-a5c8-d026b9647abb" />
 
 
+### AWS Budget – budget med larm
+
+Jag skapade en månadsbudget på 120 USD för vik. AWS skickar larm när kostnaden når 85 % och 100 % av budgeten.
+
+<img width="2224" height="184" alt="Skärmbild 2026-12-06 093840" src="https://github.com/user-attachments/assets/0cac2255-aa4d-40d2-8895-fa34c8bf6790" />
+
+
 ---
 
-## Varför monitorering är viktig för Nordvik
+## Varför monitorering är viktig för vik
 
-Nordvik behöver kunna se hur webbservrarna mår och upptäcka problem i tid. Portalen har oftast lite trafik, men vid månadsskiftet kan antalet besökare öka kraftigt. Då måste servrarna klara en högre belastning.
+vik behöver kunna se hur webbservrarna mår och upptäcka problem i tid. Portalen har oftast lite trafik, men vid månadsskiftet kan antalet besökare öka kraftigt. Då måste servrarna klara en högre belastning.
 Med CloudWatch kan jag följa CPU, minne och diskutrymme, och samla webbserverns loggar på ett ställe. 
 Jag har också skapat larm som skickar ett meddelande när ett gränsvärde överskrids. Då kan Nordviks IT-drift agera innan besökarna märker några problem.
 
@@ -594,4 +601,48 @@ För Nordvik är monitoreringen därför viktig för att hålla portalen tillgä
 ---
 
 
+## Cloud native: Strategi för Nordvik
 
+Cloud native betyder att lösningen byggs för att användas i molnet, i stället för att bara flytta befintliga servrar dit. Tanken är att kunna skala, byta ut och starta om olika delar på ett enkelt sätt.
+
+Det finns tre nivåer:
+
+* VM (EC2): Nordvik ansvarar för servern och OS.
+* Container (ECS med Fargate): Applikationen körs i en container och AWS sköter serverkapaciteten.
+* Serverless (Lambda): Nordvik skriver koden och AWS sköter servrarna och skalningen.
+
+## Strategi för Nordvik
+
+### Steg 1 – Börja med Lambda
+
+Nordvik kan börja använda Lambda för mindre uppgifter, som till exempel att kontrollera att webbplatsen fungerar. Funktionen kan köras automatiskt med EventBridge, utan att en server behöver vara igång hela tiden.
+
+### Steg 2 – Flytta WordPress till containers
+
+Nästa steg kan vara att köra WordPress i containers med ECS och Fargate. Då behöver Nordvik inte själv hantera servrarna. Containeravbilderna sparas i ECR. 
+RDS kan behållas för databasen, EFS för uppladdade filer och ALB för att fördela trafiken.
+
+### Steg 3 – Fler automatiserade funktioner
+
+Nordvik kan använda Lambda till fler uppgifter som startar när något händer. Ett exempel är bildbehandling när en fil laddas upp till S3.
+
+## För- och nackdelar med tjänsterna
+
+### EC2 (VM)
+
+* Fördel: Nordvik har stor kontroll över servern och kan fortsätta använda den befintliga lösningen.
+* Nackdel: Nordvik behöver själv sköta operativsystem, uppdateringar och underhåll.
+
+### ECS med Fargate (Container)
+
+* Fördel: Det blir enklare att uppdatera och skala WordPress utan att Nordvik behöver sköta själva servrarna.
+* Nackdel: Det krävs arbete med att bygga och hantera containers och avbilder.
+
+### Lambda (Serverless)
+
+* Fördel: AWS sköter servrarna och Nordvik betalar för hur mycket funktionen används.
+* Nackdel: Lambda passar för mindre uppgifter och händelser, men inte för att köra hela WordPress-webbplatsen.
+
+## Slutsats
+
+Jag rekommenderar att Nordvik tar stegen mot cloud native i lugn takt. Först kan Lambda användas för mindre automatiska uppgifter. Senare kan WordPress flyttas till containers med ECS och Fargate. RDS, EFS och ALB kan behållas. På så sätt kan Nordvik utveckla sin lösning steg för steg utan att behöva ändra allt på en gång.
