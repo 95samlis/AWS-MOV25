@@ -1,3 +1,14 @@
+# Examination slutuppgift
+
+**Samuel Lissbro**
+
+## Syfte
+
+Syftet med denna dokumentation är att redovisa mina kunskaper och det praktiska arbete jag har genomfört under examinationen i AWS. Jag kommer att visa hur jag har byggt upp och konfigurerat en säker, skalbar och tillgänglig WordPress-miljö för Nordvik Fastigheter AB. 
+Jag redovisar mina val, konfigurationer, övervakning och kostnadsberäkning samt hur lösningen kan utvecklas mot cloud native.
+
+
+
 ## CloudFormation nordvik-network
 
 CloudFormation-stacken nordvik-network skapar Nordviks nätverk i AWS. Den bygger ett VPC med publika och privata subnät i två availability zones i eu-north-1. Det ger en grund för webbservrar, databaser och lastbalanserare.
@@ -488,11 +499,18 @@ Jag har döpt larmen till `Nordvik-cpu-high`, `nordvik-minne` och `nordvik-disk`
 
 Jag har också skapat ett SNS-topic som heter `nordvik-larm`. Det ska användas för att skicka e-postmeddelanden när larmenen utlöses.
 
+
 ### Verifiering
 
 <img width="2516" height="208" alt="Skärmbild 2026-12-06 060125" src="https://github.com/user-attachments/assets/4a9ec5be-67b2-468d-88e6-6f2d5c4c796a" />
 
 <img width="2334" height="236" alt="Skärmbild 2026-12-06 060152" src="https://github.com/user-attachments/assets/dfb3ee12-3858-49d3-97bf-041d8c75b2c7" />
+
+### Verifiering av CPU-larm: 
+E-postavisering från CloudWatch när larmet Nordvik-cpu-high aktiverades.
+
+<img width="1218" height="152" alt="Skärmbild 2026-12-06 091058" src="https://github.com/user-attachments/assets/5d2ce8d8-8bfc-4769-8fba-273ce759f17e" />
+
 
 ### Dashboard
 
@@ -553,5 +571,27 @@ Den uppskattade månadskostnaden är 108,34 USD. Det ligger 11,66 USD under Nord
 
 
 <img width="1978" height="794" alt="Skärmbild 2026-12-06 084831" src="https://github.com/user-attachments/assets/f62541f5-3586-44c9-a5c8-d026b9647abb" />
+
+
+---
+
+## Varför monitorering är viktig för Nordvik
+
+Nordvik behöver kunna se hur webbservrarna mår och upptäcka problem i tid. Portalen har oftast lite trafik, men vid månadsskiftet kan antalet besökare öka kraftigt. Då måste servrarna klara en högre belastning.
+Med CloudWatch kan jag följa CPU, minne och diskutrymme, och samla webbserverns loggar på ett ställe. 
+Jag har också skapat larm som skickar ett meddelande när ett gränsvärde överskrids. Då kan Nordviks IT-drift agera innan besökarna märker några problem.
+
+## Vad kan hända utan monitorering?
+
+* Hög CPU-belastning kan göra portalen långsam eller otillgänglig.
+* För lite ledigt minne kan göra att webbservern fungerar sämre eller slutar svara.
+* En full disk kan göra att WordPress inte kan spara filer eller fungera som det ska.
+* Utan loggar blir det svårare att hitta orsaken till fel och driftstörningar.
+* Om larm saknas kan problemen pågå längre innan IT-driften upptäcker dem.
+
+För Nordvik är monitoreringen därför viktig för att hålla portalen tillgänglig, upptäcka fel i tid och göra det enklare att sköta driften.
+
+---
+
 
 
